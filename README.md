@@ -9,6 +9,7 @@ Available skills:
 | Skill | What it does |
 | --- | --- |
 | [`infi-code-review`](skills/infi-code-review) | Reviews the open pull request on the current branch. Independent reviewers check the diff, the orchestrator verifies findings, and the skill posts an append-only receipt comment on the PR. |
+| [`infi-code-review-next`](skills/infi-code-review-next) | Experimental successor to `infi-code-review`. Groups findings by what to do about them (🐛 defects, 🧪 verification gaps, 🧹 code health, 📝 docs, ❓ questions), shows how each was verified, sizes every fix in lines of code with a ⭐ recommended option, and automatically applies small fixes for high-priority defects and stale docs. |
 | [`infi-exploratory-testing`](skills/infi-exploratory-testing) | Multi-agent exploratory testing against a live app. Walkers capture screenshot and accessibility evidence; a blind reviewer panel judges it; findings land in `findings/ET<N>.md` and, when a PR is open, in a receipt comment. |
 | [`infi-demo-recording`](skills/infi-demo-recording) | Records narrated feature walkthroughs with a visible cursor, captions, and voiceover timed to the picture. Posts a receipt on the open PR. |
 
