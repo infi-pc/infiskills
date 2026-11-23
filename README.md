@@ -1,7 +1,7 @@
 # infiskills
 
 Project-agnostic agent skills for reviewing a pull request, exploring a live app,
-and recording a narrated demo. Written for [Claude Code](https://claude.com/claude-code),
+recording a narrated demo, and planning SEO/ASO strategy. Written for [Claude Code](https://claude.com/claude-code),
 usable by any agent harness that loads Markdown skills.
 
 Available skills:
@@ -12,6 +12,7 @@ Available skills:
 | [`infi-code-review-next`](skills/infi-code-review-next) | Experimental successor to `infi-code-review`. Groups findings by what to do about them (🐛 defects, 🧪 verification gaps, 🧹 code health, 📝 docs, ❓ questions), shows how each was verified, sizes every fix in lines of code with a ⭐ recommended option, and automatically applies small fixes for high-priority defects and stale docs. |
 | [`infi-exploratory-testing`](skills/infi-exploratory-testing) | Multi-agent exploratory testing against a live app. Walkers capture screenshot and accessibility evidence; a blind reviewer panel judges it; findings land in `findings/ET<N>.md` and, when a PR is open, in a receipt comment. |
 | [`infi-demo-recording`](skills/infi-demo-recording) | Records narrated feature walkthroughs with a visible cursor, captions, and voiceover timed to the picture. Posts a receipt on the open PR. |
+| [`infi-seo-aso-strategy`](skills/infi-seo-aso-strategy) | Finds SEO/ASO keyword opportunities, checks live competition, groups search intents, and drafts web or app-store copy using available data tools. |
 
 ## Why these exist
 
@@ -56,6 +57,7 @@ mkdir -p .claude/skills
 cp -R ~/www/infiskills/skills/infi-code-review .claude/skills/
 cp -R ~/www/infiskills/skills/infi-exploratory-testing .claude/skills/
 cp -R ~/www/infiskills/skills/infi-demo-recording .claude/skills/
+cp -R ~/www/infiskills/skills/infi-seo-aso-strategy .claude/skills/
 ```
 
 Copy whole skill directories, including references and assets. Exploratory
@@ -63,8 +65,8 @@ testing reads the risk matrix from the code-review skill, so install that skill
 beside it.
 
 Then ask for them by name — `/infi-code-review`, `/infi-exploratory-testing`,
-`/infi-demo-recording` — or describe the task ("review this PR", "walk through
-the app", "record a demo").
+`/infi-demo-recording`, `/infi-seo-aso-strategy` — or describe the task ("review this PR",
+"walk through the app", "record a demo", "research SEO keywords").
 
 ## Configuring for a project
 
