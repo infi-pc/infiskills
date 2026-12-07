@@ -3,8 +3,9 @@ name: infi-code-review-next
 description: >-
   Review a PR, branch, or base ref with one reviewer for small, low-risk changes,
   a full team for broader or higher-risk changes, or a focused rerun after fixes.
-  Verify findings, size fixes in lines of code, and apply eligible small fixes
-  to the working tree. Use when the user asks for review-next, a sized fix plan
+  Verify findings, size fixes in lines of code — offering a 🪂 fail-safe refusal
+  when handling a rare edge case would cost more than it is worth — and apply
+  eligible small fixes to the working tree. Use when the user asks for review-next, a sized fix plan
   or an autofix review, or when the project's review workflow invokes this skill.
 ---
 
@@ -138,8 +139,9 @@ surfaces, invariants, or ticket prefix.
 Use a fresh read-only subagent per focus. Launch them in a single message so they run
 concurrently. Give each: the diff, the intent, the changed-file list, the context card
 above, the Finding Contract below, and one focus. They return findings only — no
-summaries, no edits. Each finding carries a category, a proposed fix with a LoC estimate,
-and the verification level the reviewer actually reached. 🐛 and 🧪 findings lead with
+summaries, no edits. Each finding carries a category, a proposed fix with a LoC estimate
+(plus the 🪂 fail-safe alternative for rare edge cases — see **Fix plan**), and the
+verification level the reviewer actually reached. 🐛 and 🧪 findings lead with
 their **P**, backed by the S, the F, and the invariant. P must be the matrix result for the
 S/F pair they named — a reviewer that hands you a P with no S/F behind it has guessed, so
 re-derive it yourself before it reaches the report.
@@ -194,7 +196,7 @@ reviewer can find a 🐛 defect.
 | --- | --- | --- | --- |
 | 🐛 **Defects** | Does it behave wrong now? Correctness, security holes, performance regressions, reliability, data and migration damage, contract breaks, accessibility failures, inconsistency that changes behaviour | P from the S×F matrix | Yes |
 | 🧪 **Verification gaps** | Can we tell whether it is right? Missing or weak tests, checks that could not run, guarantees only a remote guard enforces | P from the S×F matrix (hazards: fixed P3) | Only on a card-critical flow or a project rule |
-| 🧹 **Code health** | Is it right but costly to change? Duplication, coupling, inconsistency with established patterns, naming, dead code, optimisation without a regression | Payoff ÷ LoC, no P | Only when a cited project rule says so (`conditional`) |
+| 🧹 **Code health** | Is it right but costly to change? Duplication, coupling, inconsistency with established patterns, naming, dead code, optimisation without a regression, rare edge cases handled with far more code than a 🪂 refusal would take | Payoff ÷ LoC, no P | Only when a cited project rule says so (`conditional`) |
 | 📝 **Docs** | Does the written record match the code? Stale or missing code comments, README, `CLAUDE.md`/`AGENTS.md`, API docs, and a PR description that misstates the diff | Stale > missing > PR description, no P | Only when a cited project rule says so (`conditional`) |
 | ❓ **Questions** | Is this intended? Behaviour changes the PR does not mention, intent the reviewer cannot infer | What hinges on the answer, no P | `conditional` when one answer would make it a P0/P1 defect |
 
@@ -231,7 +233,8 @@ Each finding includes:
   read; "🗄️ real data, 50" is not — executed evidence that leaves doubt means the finding
   is not what you think.
 - `fix` — a proposed fix (see **Fix plan**): approach, LoC estimate, and alternatives
-  when they exist. Every finding except a pure ❓ question has one.
+  when they exist — including the 🪂 fail-safe option for F2/F3 edge cases. Every finding
+  except a pure ❓ question has one.
 - `merge_gate`: `blocks` (must fix before merge), `conditional` (merge only with explicit
   acceptance, mitigation, or follow-up), `non_blocking`.
 
@@ -338,6 +341,10 @@ Spend executed verification where it matters:
   an adjacent guard, a test that pins the behaviour.
 - Personal preference not backed by project instructions or user impact.
 - Redesign proposals that do not show the cost of an ordinary future change.
+- Edge cases the user already deferred or declared out of scope, in this session, the PR
+  description, or a project decision log. Do not re-raise them as blocking. If one can
+  still crash, corrupt, or leak, file it once with the 🪂 fail-safe fix as ⭐ and cite the
+  deferral.
 
 ### Guarded hazards — report only the ones worth a small fix
 
@@ -350,8 +357,9 @@ material either. Decide:
   **and** the guard is fragile: it lives in one place, it is enforced by convention, or no
   test pins it. File it as a 🧪 **verification gap** with a fixed `P3`, gate
   `non_blocking`, tagged `guarded`. Its fix is the cheapest local enforcement — a
-  fail-fast assertion at the vulnerable site, or a test that pins the remote guard —
-  usually XS. The detail names the guard (`file:line`), `S-if-unguarded`, and the change
+  🪂 fail-safe assertion at the vulnerable site (fail closed with an explicit error), or a
+  test that pins the remote guard — usually XS. A finding the reviewer itself calls "not
+  live today" belongs here, not under 🐛. The detail names the guard (`file:line`), `S-if-unguarded`, and the change
   that would remove the guard (a new route, caller, or refactor).
 - **Drop** everything else, and report only the count ("3 guarded hazards dropped:
   robust guards"). The S0 row's no-discount rule does not apply here; unreachable code is
@@ -379,7 +387,8 @@ Before reporting:
 7. Separate pre-existing issues from diff-introduced issues.
 8. Recalibrate S, F, and gate after clustering. Rank a cluster from one symptom's complete
    S/F pair. **Recompute P from the matrix.**
-9. Build the **Fix plan** and mark autofix candidates.
+9. Build the **Fix plan**: add the 🪂 option wherever it is required, pick each ⭐, and
+   mark autofix candidates.
 10. Rank inside each category: 🐛 and 🧪 by P, then confidence, then path; 🧹 by payoff,
     then smaller LoC first; 📝 stale → missing → PR description; ❓ by what hinges on the
     answer, P0/P1-relevant first.
@@ -398,18 +407,78 @@ findings and one cluster may have several ways to fix it.
   (`~20 + ~40 test`) and the number of files. The bucket comes from production lines:
   **XS** ≤10 · **S** ≤50 · **M** ≤200 · **L** >200. LoC is the only size measure: never
   give time estimates.
-- **Alternatives.** When there is more than one reasonable fix — typically a local patch
-  versus a cause-level fix — list each with its own size and mark exactly one **⭐
-  recommended**, with a one-clause reason. Recommend the **smallest fix that restores the
-  invariant at every known site**: a single-site cluster gets the local patch; a cluster
-  with 2+ sites, or with likely missing symptoms, gets the cause-level fix even when it is
-  bigger.
+- **Alternatives.** When there is more than one reasonable fix — a local patch, a
+  cause-level fix, a 🪂 fail-safe fix (below) — list each with its own size and mark
+  exactly one **⭐ recommended**, with a one-clause reason. A fix with no alternative gets
+  no ⭐. Pick the ⭐ in this order:
+  1. The **🪂 fail-safe fix**, when it qualifies to be recommended (see below).
+  2. Otherwise the **smallest fix that restores the invariant at every known site**: a
+     single-site cluster gets the local patch; a cluster whose 2+ sites are reached in
+     normal use, or with likely missing symptoms, gets the cause-level fix even when it is
+     bigger.
 - **Verify with** — how the fix will be shown to work: 🔬 red test (name the file), 🎭 e2e,
   🔧 the check that currently fails, or 👀 when nothing executable fits.
 - **Order** — blocking fixes first by the highest P they close, then the rest. A fix that
   another depends on goes first.
 - **Totals** for the header: blocking work (fixes that close any `blocks` finding) and all
-  fixes, each as count and LoC.
+  fixes, each as count and LoC. Count the ⭐ option of each fix.
+
+### 🪂 Fail-safe fixes for rare edge cases
+
+Handling every edge case correctly is how a small change turns into hundreds of lines:
+a second storage path for a state one user in a thousand reaches, a parser that copes
+with input no real caller sends, a recovery path for an interruption that a re-run would
+fix. Often it is safer and cheaper to **detect the edge case early and refuse it
+explicitly**. The finding does not vanish: wrong or silent behaviour becomes a clear,
+recoverable refusal.
+
+**A fail-safe fix** detects the condition at the earliest point and does one of:
+
+- **Fail closed** — reject at the boundary (validation error, a 4xx with a stable error
+  code, a typed exception) before any work starts. Use it where wrong output would
+  corrupt data, leak data, or mislead the user: imports, writes, permissions, money,
+  anything the card marks critical.
+- **Fail open** — skip the auxiliary feature for that input and keep the main path
+  working: debug tooling, analytics, previews, cosmetic enhancements. The main response
+  must never break because a helper hit an edge case.
+- **Declare out of scope** — document the unsupported case where the project records
+  such decisions, and pin the refusal with a test so it stays explicit.
+
+**Required.** Every fix for a 🐛 or 🧪 finding at **F2/F3** whose handling option is
+**S or larger** must list a 🪂 alternative, or say in one clause why no safe refusal
+exists ("refusing would drop paid orders"). Reviewers propose it alongside full handling;
+they do not wait to be asked.
+
+**Safe means all of these hold** — otherwise it is not a fail-safe fix, do not offer it:
+
+1. **Nothing half-done.** It refuses before any irreversible side effect, or inside a
+   transaction that rolls back. No partial writes, no orphaned files, no locked state.
+2. **Never silent.** The caller sees an explicit, actionable message with a way forward
+   ("Prepare a new package", "Narrow the date range"), and the refusal is logged or
+   counted, so the real frequency gets measured instead of guessed.
+3. **The right direction.** Fail closed for integrity, security, and data; fail open for
+   auxiliary features. Never fail closed on a card-critical flow (checkout, payment)
+   unless the alternative is corruption or a security hole.
+4. **Actually rare.** Not for F0/F1 — if normal use hits the case, refusing it is a
+   user-facing bug. Handle it.
+
+**Record for each 🪂 option:**
+
+- What the user sees and does next.
+- What it gives up — the case that is no longer supported.
+- **Residual** — the finding re-measured with the refusal in place, as
+  `S<n>/F<n> → P<n>`. A crash or corruption usually becomes `S2` or `S3` (clear error,
+  easy recovery); F stays the same.
+
+**Recommend it (⭐)** when it is safe, the finding is F2/F3, its residual is P3 or at
+least one level below the finding's P, and full
+handling is M or larger, or at least three times the 🪂 option's LoC. Also recommend it
+by default when the user already deferred or scoped out that edge case (see
+**Suppress**). Otherwise list it as a ↳ alternative.
+
+**The reverse case.** When the diff itself spends S-or-larger code handling an F2/F3 edge
+case that could be refused safely, file a 🧹 `design` finding whose fix is the 🪂
+simplification — its LoC is mostly removed lines.
 
 ### Autofix eligibility 🤖
 
@@ -422,7 +491,12 @@ A fix is an autofix candidate when **all** of these hold for its ⭐ recommended
   lockfile, CI config, secret, or environment file, and deletes no file.
 - It closes at least one of:
   - a 🐛 **P0/P1 defect**, provided a red test can be written and observed failing first —
-    or, when the bug is not testable, the finding is confidence 100;
+    or, when the bug is not testable, the finding is confidence 100. A ⭐ 🪂 fail-safe fix
+    qualifies only when today's behaviour for that case is already broken (a crash,
+    corruption, a leak, a silently wrong result), so refusing is strictly better. If the
+    case works acceptably today, refusing it is a product decision: leave it a proposal.
+    Its red test reproduces the edge case; once fixed, the test asserts the explicit
+    refusal;
   - a 📝 **stale or missing doc** inside the repository (not the PR description).
 
 Everything else stays a proposal, including 🧹 code health and PR-description edits.
@@ -485,7 +559,7 @@ empty P subsections. If there are no findings, say so plainly and mention residu
 **Real data:** local DB (read-only) | not available | <remote env, authorised by user>
 
 > **Verdict:** ⛔ Not ready — reviewed `<short-sha>`
-> **Size:** blocking 1 fix · ~40 LoC (+30 test) · all fixes 5 · ~90 LoC (+60 test)
+> **Size:** blocking 1 fix · ~40 LoC (+30 test) · all fixes 6 · ~100 LoC (+75 test)
 > **Autofix:** 🤖 1 applied (D) · 1 reverted (C: red test passed) — uncommitted
 > **After autofix:** #7 closed locally · remaining blocking: A (#1, #2)
 
@@ -501,6 +575,15 @@ empty P subsections. If there are no findings, say so plainly and mention residu
 - **#1** — `S0/F2 → P0`. **Impact:** <observable impact>. **Invariant:** <guarantee broken;
   other symptom sites>. **Checked:** <counterexample inspected>. **Proof:** <executed red
   test / repro / query, or reason unprovable>. **Confidence:** 100.
+
+#### 🟠 P2 — Moderate
+
+| #   | File                  | Issue                                   | Gate         | Verified | Fix |
+| --- | --------------------- | --------------------------------------- | ------------ | -------- | --- |
+| 10  | `orders/export.ts:30` | Huge exports run the server out of memory | non_blocking | 👀 code  | G   |
+
+- **#10** — `S1/F3 → P2`. **Impact:** an export above ~200k rows builds the whole CSV in
+  memory and crashes the worker. **Checked:** nothing upstream limits rows or streams the output.
 
 ### 🧪 Verification gaps
 
@@ -541,8 +624,10 @@ empty P subsections. If there are no findings, say so plainly and mention residu
 | D   | #7       | Correct archived-order behaviour in docs     | XS   | ~3            | 👀                   | 🤖✅      |
 | E   | #4       | Assert the tenant id at the fallback query   | XS   | ~3 + ~10 test | 🔬 guard-pinning test | —       |
 | F   | #8       | Proposed PR description paragraph (below)    | XS   | —             | —                    | proposal |
+| G   | #10      | ⭐ 🪂 Refuse exports over 50k rows with "narrow the date range", before the query runs — residual `S3/F3 → P3`; gives up single-file exports of huge ranges | XS | ~8 + ~15 test | 🔬 `export.test.ts` | proposal |
+|     |          | ↳ Stream the CSV in chunks                   | M    | ~120 + ~40 test |                    |          |
 
-**Fix order:** A → B → E → F (D applied)
+**Fix order:** A → B → E → G → F (D applied)
 ```
 
 Rules:
@@ -572,8 +657,8 @@ Rules:
   not edit the PR description; the user applies it or asks you to.
 - Verdict, judged on the reviewed snapshot:
   - `⛔ Not ready` — a `blocks` finding whose ⭐ fix is M or L, or that waits on a ❓ answer.
-  - `🟡 Ready with fixes` — every `blocks` finding has an XS/S ⭐ fix, or only
-    `conditional` findings remain.
+  - `🟡 Ready with fixes` — every `blocks` finding has an XS/S ⭐ fix (a 🪂 fail-safe
+    fix counts), or only `conditional` findings remain.
   - `✅ Ready to merge` — nothing blocks or is conditional.
   Autofix does not change the verdict — the After autofix line reports what is now closed
   locally.
@@ -678,7 +763,10 @@ Fix plan:
 
 - Every finding except a pure ❓ names a fix, and every fix lists the findings it closes.
 - Every fix has a production/test LoC estimate and a bucket that matches it.
-- Exactly one ⭐ per fix with alternatives, with a reason.
+- Exactly one ⭐ per fix with alternatives, with a reason; no ⭐ on a fix without one.
+- Every 🐛/🧪 fix at F2/F3 whose handling is S or larger lists a 🪂 option, or says why
+  none is safe. Every 🪂 option names what the user sees, what it gives up, and its
+  residual `S/F → P`, and meets all four safety conditions.
 - Every 🤖✅ fix met every eligibility rule, had its saved files, passed its own
   verification, and the cheap checks were re-run after the last one.
 - No time estimates anywhere.
