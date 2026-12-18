@@ -109,8 +109,14 @@ export const DEFAULTS = {
   recorder: {
     /** Extra request headers, sent to localhost only (never cross-origin). */
     headers: {},
-    /** Dev overlays kept out of the footage (CSS selectors). */
+    /** Dev overlays kept out of the footage (CSS selectors), hidden by CSS. */
     hide: "nextjs-portal,#locatorjs-wrapper",
+    /**
+     * Client-mounted overlays also removed when they mount (they rewrap themselves). Never list a
+     * server-rendered element here: removing it breaks hydration. Hide it instead. Default: the
+     * known client-mounted ones (Next.js's, LocatorJS's) that `hide` lists.
+     */
+    remove: undefined,
     timezoneId: "UTC",
   },
   voices: DEFAULT_VOICES,
@@ -156,6 +162,12 @@ async function load() {
     cfg.voices.dev.id = process.env.INFI_PR_VIDEO_VOICE_DEV;
   if (process.env.INFI_PR_VIDEO_TTS_MODEL)
     cfg.ttsModel = process.env.INFI_PR_VIDEO_TTS_MODEL;
+  const CLIENT_MOUNTED = ["nextjs-portal", "#locatorjs-wrapper"];
+  cfg.recorder.remove ??= String(cfg.recorder.hide || "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => CLIENT_MOUNTED.includes(x))
+    .join(",");
   const pm = packageManager();
   cfg.packageManager = pm;
   cfg.dev.install ||= INSTALL[pm];

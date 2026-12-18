@@ -179,6 +179,7 @@ export async function launch({
   await ctx.addInitScript(CLEAN_INIT, {
     host: liveHost ?? null,
     overlays: CONFIG.recorder?.hide || "",
+    remove: CONFIG.recorder?.remove || "",
   });
   const page = await ctx.newPage();
   return { browser, ctx, page };
@@ -186,7 +187,7 @@ export async function launch({
 
 // Runs in every frame before the page's own scripts. A brand-new frame may have no
 // documentElement yet, so everything waits for it instead of throwing.
-const CLEAN_INIT = ({ host, overlays }) => {
+const CLEAN_INIT = ({ host, overlays, remove }) => {
   const whenRoot = (fn) => {
     if (document.documentElement) return fn();
     const mo = new MutationObserver(() => {
@@ -196,9 +197,11 @@ const CLEAN_INIT = ({ host, overlays }) => {
     });
     mo.observe(document, { childList: true });
   };
-  // Dev overlays (config `recorder.hide`, e.g. Next.js's and LocatorJS's) are hidden by CSS and
-  // removed when they're added later (they rewrap themselves).
+  // Dev overlays (config `recorder.hide`) are hidden by CSS. Only the client-mounted ones in
+  // `recorder.remove` (Next.js's, LocatorJS's: they rewrap themselves) are also removed when
+  // added: removing a server-rendered element breaks hydration.
   const OVERLAYS = overlays || null;
+  const REMOVE = remove || null;
   whenRoot(() => {
     const s = document.createElement("style");
     s.textContent = `::-webkit-scrollbar{width:0!important;height:0!important}${OVERLAYS ? `${OVERLAYS}{display:none!important}` : ""}`;
@@ -239,7 +242,7 @@ const CLEAN_INIT = ({ host, overlays }) => {
         else if (m.type === "attributes") fixInput(m.target);
         else
           m.addedNodes.forEach((n) => {
-            if (n.nodeType === 1 && OVERLAYS && n.matches(OVERLAYS)) n.remove();
+            if (n.nodeType === 1 && REMOVE && n.matches(REMOVE)) n.remove();
             else sweep(n);
           });
       }

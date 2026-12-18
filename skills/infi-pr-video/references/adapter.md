@@ -37,7 +37,8 @@ optional; objects merge with the defaults key by key.
 | `warm.paths` | `string[]` | `["/"]` | Always warmed; `--paths` adds more. `@/x` = on `admin`. |
 | `warm.authPrefixes` | `string[]` | `[]` | Paths starting with one of these are warmed after `login`. |
 | `recorder.headers` | `object` | `{}` | Extra request headers, sent to `localhost` / `*.localhost` only. |
-| `recorder.hide` | CSS selector list | `"nextjs-portal,#locatorjs-wrapper"` | Dev overlays hidden and removed from the footage. |
+| `recorder.hide` | CSS selector list | `"nextjs-portal,#locatorjs-wrapper"` | Dev overlays hidden (by CSS) from the footage. |
+| `recorder.remove` | CSS selector list | the Next.js and LocatorJS overlays that `hide` lists | Client-mounted overlays also removed when they mount. Never a server-rendered element: removing one breaks hydration, so hide it instead. |
 | `recorder.timezoneId` | IANA zone | `"UTC"` | Browser time zone (a clip's `meta.timezoneId` wins). |
 | `voices.host`, `voices.dev` | `{ id, name, role, settings }` | Veda `ufIE5LzEQaxC6o6nZyLw` (asks, `stability: 0.35`), Wyman `OF8aycveTXJGiYWzf5IN` (explains) | ElevenLabs voice ids; names on captions and in the PR comment footer. Merged per speaker. |
 | `ttsModel` | `string` | `"eleven_v4"` | ElevenLabs model (audio tags need a v3+ model). |

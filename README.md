@@ -9,10 +9,11 @@ Available skills:
 | Skill | What it does |
 | --- | --- |
 | [`infi-code-review`](skills/infi-code-review) | Reviews the open pull request on the current branch. Independent reviewers check the diff, the orchestrator verifies findings, and the skill posts an append-only receipt comment on the PR. |
-| [`infi-code-review-next`](skills/infi-code-review-next) | Experimental successor to `infi-code-review`. Groups findings by what to do about them (🐛 defects, 🧪 verification gaps, 🧹 code health, 📝 docs, ❓ questions), shows how each was verified, sizes every fix in lines of code with a ⭐ recommended option, and automatically applies small fixes for high-priority defects and stale docs. |
+| [`infi-code-review-next`](skills/infi-code-review-next) | Experimental successor to `infi-code-review`. Fits the review to the change (one reviewer, a full team, or a rerun that checks only new commits plus earlier findings), traces where each changed rule is decided, and sorts findings by what to do about them (🐛 defects, 🧪 verification gaps, 🧹 code health, 📝 docs, ❓ questions). Sizes every fix in lines of code with a ⭐ recommended option and a 🪂 fail-safe refusal for rare edge cases, autofixes small, obvious ones, and ends with ⛔ Blocked, 🟡 Ready if… (decisions the author answers on the PR) or ✅ Approved, posted as a receipt, a verdict label and an `agent-review` commit status. |
 | [`infi-exploratory-testing`](skills/infi-exploratory-testing) | Multi-agent exploratory testing against a live app. Walkers capture screenshot and accessibility evidence; a blind reviewer panel judges it; findings land in `findings/ET<N>.md` and, when a PR is open, in a receipt comment. |
 | [`infi-demo-recording`](skills/infi-demo-recording) | Records narrated feature walkthroughs with a visible cursor, captions, and voiceover timed to the picture. Posts a receipt on the open PR. |
 | [`infi-pr-video`](skills/infi-pr-video) | Makes one short video per pull request for its reviewers and QA: the problem first, real footage of every visible change, an "at a glance" diff summary and what to test, told by two ElevenLabs voices (a host who asks, a dev who answers). Embeds it in the PR description and keeps one updatable PR comment. Complements `infi-demo-recording`: use this for every PR, and demo recording for standalone feature walkthroughs. |
+| [`infi-prepare-pr`](skills/infi-prepare-pr) | Gets the current branch's PR ready for a human reviewer: commits and pushes, opens a draft PR, runs `infi-code-review-next` and `infi-pr-video` in parallel while CI runs, applies the review's small autofixes and pushes them, asks about blocking findings and 🟡 decisions, and reports a readiness table (`check.mjs`). Offers a refresh when a round of pushes leaves the review or video behind. |
 | [`infi-seo-aso-strategy`](skills/infi-seo-aso-strategy) | Finds SEO/ASO keyword opportunities, checks live competition, groups search intents, and drafts web or app-store copy using available data tools. |
 
 ## Why these exist
@@ -59,16 +60,19 @@ cp -R ~/www/infiskills/skills/infi-code-review .claude/skills/
 cp -R ~/www/infiskills/skills/infi-exploratory-testing .claude/skills/
 cp -R ~/www/infiskills/skills/infi-demo-recording .claude/skills/
 cp -R ~/www/infiskills/skills/infi-pr-video .claude/skills/
+cp -R ~/www/infiskills/skills/infi-code-review-next .claude/skills/
+cp -R ~/www/infiskills/skills/infi-prepare-pr .claude/skills/
 cp -R ~/www/infiskills/skills/infi-seo-aso-strategy .claude/skills/
 ```
 
 Copy whole skill directories, including references and assets. Exploratory
 testing reads the risk matrix from the code-review skill, so install that skill
-beside it.
+beside it. `infi-prepare-pr` runs `infi-code-review-next` and `infi-pr-video`
+and imports the video skill's file classification, so install all three together.
 
 Then ask for them by name — `/infi-code-review`, `/infi-exploratory-testing`,
-`/infi-demo-recording`, `/infi-pr-video`, `/infi-seo-aso-strategy` — or describe the task
-("review this PR", "walk through the app", "record a demo", "make a video for this PR",
+`/infi-demo-recording`, `/infi-pr-video`, `/infi-prepare-pr`, `/infi-seo-aso-strategy` — or describe the task
+("review this PR", "walk through the app", "record a demo", "make a video for this PR", "prepare the PR",
 "research SEO keywords").
 
 ## Configuring for a project
@@ -117,6 +121,15 @@ with no login. The
 complete examples, and the prerequisites: `ffmpeg`, `gh`, Playwright in the
 project, a `chrome-headless-shell`, `npx givemotion` for rendering, and an
 ElevenLabs key.
+
+`infi-prepare-pr` needs no configuration: it targets the PR's base (or the
+repository's default branch), requires Conventional Commits titles only when the
+base's history uses them, and requires no ticket. An optional
+`.agents/prepare-pr.config.mjs` sets the base, a ticket pattern (`ABC-\d+`,
+with a `[no-ticket]` escape), a branch-name pattern, local gates such as an i18n
+check, the files whose later edits keep a review current, advisory CI jobs, and
+whether the project makes PR videos. The schema is in the
+[skill](skills/infi-prepare-pr/SKILL.md#configure).
 
 ## License
 

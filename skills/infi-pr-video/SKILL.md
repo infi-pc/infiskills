@@ -15,8 +15,8 @@ Length follows the PR: 20 s for a one-liner, up to 5 min for a big feature (targ
 **Budget: 10 minutes per run** (the video should be ready while CI and code review run). Updates
 after new commits take 2–4 minutes because the story, clips and narration are cached.
 
-**When:** make the first video before the PR is marked ready (a project's PR-prep skill can do
-this for you). **Once the PR is out of draft, update the video after a round of pushes when the
+**When:** make the first video before the PR is marked ready (`infi-prepare-pr`, or a project's own
+PR-prep skill, can do this for you). **Once the PR is out of draft, update the video after a round of pushes when the
 user accepts the offer to refresh it** (offer it once the round is finished), so reviewers watch
 the code they're reviewing. A push that changes only docs, skills, tests or translations doesn't
 need an update; `status.mjs` says which.
@@ -241,8 +241,8 @@ description, in a block between `<!-- infi-pr-video:start -->` and `<!-- infi-pr
 (`out/embed.md` shows it). Later runs replace that block and leave the author's text alone; the
 previous description is saved to `out/description.before.md`. Then it creates the PR's **one**
 video comment, or updates it in place: a "▶ Watch" link, the QA list, a coverage table, and a
-trailer `<!-- infi-pr-video sha=<commit> … video=<url> -->` that a project's PR-prep or release
-skill can read. The story and clip scripts ride along, gzipped in a hidden HTML comment
+trailer `<!-- infi-pr-video sha=<commit> … video=<url> -->` that `infi-prepare-pr` (or a project's
+own PR-prep or release skill) reads. The story and clip scripts ride along, gzipped in a hidden HTML comment
 (`<!-- infi-pr-video-source … -->`), so anyone can update the video later. The footer credits the
 configured voices.
 
