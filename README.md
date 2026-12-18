@@ -1,7 +1,7 @@
 # infiskills
 
 Project-agnostic agent skills for reviewing a pull request, exploring a live app,
-recording a narrated demo, and planning SEO/ASO strategy. Written for [Claude Code](https://claude.com/claude-code),
+recording a narrated demo or a per-PR video, and planning SEO/ASO strategy. Written for [Claude Code](https://claude.com/claude-code),
 usable by any agent harness that loads Markdown skills.
 
 Available skills:
@@ -12,6 +12,7 @@ Available skills:
 | [`infi-code-review-next`](skills/infi-code-review-next) | Experimental successor to `infi-code-review`. Groups findings by what to do about them (🐛 defects, 🧪 verification gaps, 🧹 code health, 📝 docs, ❓ questions), shows how each was verified, sizes every fix in lines of code with a ⭐ recommended option, and automatically applies small fixes for high-priority defects and stale docs. |
 | [`infi-exploratory-testing`](skills/infi-exploratory-testing) | Multi-agent exploratory testing against a live app. Walkers capture screenshot and accessibility evidence; a blind reviewer panel judges it; findings land in `findings/ET<N>.md` and, when a PR is open, in a receipt comment. |
 | [`infi-demo-recording`](skills/infi-demo-recording) | Records narrated feature walkthroughs with a visible cursor, captions, and voiceover timed to the picture. Posts a receipt on the open PR. |
+| [`infi-pr-video`](skills/infi-pr-video) | Makes one short video per pull request for its reviewers and QA: the problem first, real footage of every visible change, an "at a glance" diff summary and what to test, told by two ElevenLabs voices (a host who asks, a dev who answers). Embeds it in the PR description and keeps one updatable PR comment. Complements `infi-demo-recording`: use this for every PR, and demo recording for standalone feature walkthroughs. |
 | [`infi-seo-aso-strategy`](skills/infi-seo-aso-strategy) | Finds SEO/ASO keyword opportunities, checks live competition, groups search intents, and drafts web or app-store copy using available data tools. |
 
 ## Why these exist
@@ -57,6 +58,7 @@ mkdir -p .claude/skills
 cp -R ~/www/infiskills/skills/infi-code-review .claude/skills/
 cp -R ~/www/infiskills/skills/infi-exploratory-testing .claude/skills/
 cp -R ~/www/infiskills/skills/infi-demo-recording .claude/skills/
+cp -R ~/www/infiskills/skills/infi-pr-video .claude/skills/
 cp -R ~/www/infiskills/skills/infi-seo-aso-strategy .claude/skills/
 ```
 
@@ -65,8 +67,9 @@ testing reads the risk matrix from the code-review skill, so install that skill
 beside it.
 
 Then ask for them by name — `/infi-code-review`, `/infi-exploratory-testing`,
-`/infi-demo-recording`, `/infi-seo-aso-strategy` — or describe the task ("review this PR",
-"walk through the app", "record a demo", "research SEO keywords").
+`/infi-demo-recording`, `/infi-pr-video`, `/infi-seo-aso-strategy` — or describe the task
+("review this PR", "walk through the app", "record a demo", "make a video for this PR",
+"research SEO keywords").
 
 ## Configuring for a project
 
@@ -102,6 +105,18 @@ config, a standalone example, and a video postprocessor. Its
 [recording-kit guide](skills/infi-demo-recording/references/recording-kit.md)
 explains how to copy those into a project that does not already have a
 recorder. If the project has one, use that and do not overwrite it.
+
+`infi-pr-video` runs its scripts from the skill folder against the project's own
+dev server. A project describes itself in one optional file,
+`.agents/pr-video.config.mjs` (or `pr-video.config.mjs`): the URL a clip opens
+(including a tenant subdomain), an optional login, extra clip helpers such as an
+API or tRPC call, the dev-server commands, file classification, voices, and the
+accent colour. Without it, the skill films a plain `http://localhost:<port>` app
+with no login. The
+[adapter reference](skills/infi-pr-video/references/adapter.md) has the schema,
+complete examples, and the prerequisites: `ffmpeg`, `gh`, Playwright in the
+project, a `chrome-headless-shell`, `npx givemotion` for rendering, and an
+ElevenLabs key.
 
 ## License
 
